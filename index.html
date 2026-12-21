@@ -24,7 +24,7 @@ button,textarea,select,input{font-family:inherit}
 .nav .ed{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}
 .top{background:linear-gradient(135deg,#fff3b0,#ffdf8f);color:#1d2330;border:2px solid #f2b705;border-radius:16px;padding:14px 18px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.2);margin-bottom:6px}
 .stk{position:sticky;top:0;z-index:20;background:var(--bg,#f3f4f8);padding:6px 0 4px;margin:-6px 0 8px}
-.stk .tabs{margin-bottom:6px}.stk .nav{margin-bottom:6px}
+.stk .cbar{margin-bottom:0}.stk .tabs{margin-bottom:6px}.stk .nav{margin-bottom:6px}
 .top>div:first-child{font-size:18px;font-weight:800;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .gr{align-self:stretch;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .ti{font-size:12.5px;line-height:1.3;font-weight:600;color:#7a4f00;text-align:left;padding-bottom:4px}
@@ -96,6 +96,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;background:var(--
 .shot .tabs,.shot .nav,.shot .btnrow,.shot .big{display:none!important}
 .shot .top{position:static}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.caprow{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}.caprow img{width:56px!important;height:auto;flex:none;border-radius:6px}.caprow>div{flex:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.caprow select,.caprow .capa{background:var(--in);border:1px solid var(--bd);border-radius:8px;padding:8px;color:var(--tx);font-size:15px}.caprow .capa{width:120px;text-align:right}.capb{background:#fde7f1!important;border-color:#f3b8d2!important;color:#7a2350!important}
 .pv{position:fixed;inset:0;background:var(--bg);z-index:60;overflow:auto;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .pv img{width:100%;height:auto;border-radius:8px;border:1px solid var(--bd)}
 .pvb{display:flex;gap:8px}
@@ -285,7 +286,7 @@ function monthHtml(){
  const nav=`<div class="nav"><button data-act="prev">◀</button><b>${y}년 ${+m}월</b><button data-act="next">▶</button><button data-act="today" class="sm">이번 달</button><button data-act="toggleedit" class="sm ed">${edit?"✔ 편집 완료":"✏️ 편집"}</button></div>`;
  if(!M()){const k=srcKey();
   return nav+`<div class="box empty">${+m}월 기록이 아직 없어요.<button class="p" data-act="startcopy" ${k?"":"disabled"}>${k?`양식 복사 (${k.replace("-","년 ")}월 기준 · 할부 ${mdiff(k)>0?"-":"+"}${Math.abs(mdiff(k))}개월)`:"양식 복사 (복사할 기록이 없어요)"}</button><button data-act="startnew">기본 양식으로 시작</button></div>`}
- return nav+`<div class="top"><div>${y}년 ${+m}월 총 합계 <span class="st-pill" id="stat"></span></div><div class="gr"><div class="ti" id="inst-tot"></div><b id="grand"></b></div></div><!--E--><div class="cbar"><button data-act="collapseall">모두 접기</button><button data-act="expandall">모두 펼치기</button></div>`+groupsHtml()+`<button class="big" data-act="addsec">+ 섹션 추가</button><div class="btnrow"><button class="ebtn rst" data-act="resetmonth">↺ 초기화</button></div>`}
+ return nav+`<div class="top"><div>${y}년 ${+m}월 총 합계 <span class="st-pill" id="stat"></span></div><div class="gr"><div class="ti" id="inst-tot"></div><b id="grand"></b></div></div><div class="cbar"><button data-act="collapseall">모두 접기</button><button data-act="expandall">모두 펼치기</button><button data-act="capin" class="capb">📷 캡처로 입력</button></div><!--E-->`+groupsHtml()+`<button class="big" data-act="addsec">+ 섹션 추가</button><div class="btnrow"><button class="ebtn rst" data-act="resetmonth">↺ 초기화</button></div>`}
 function yearData(){
  const cards={},all=Array(12).fill(0);
  for(let i=0;i<12;i++){const mo=S.months[year+"-"+pad(i+1)];if(!mo)continue;
@@ -487,6 +488,53 @@ function showPreview(cv,name){
  pv.addEventListener("click",e=>{const a=e.target.dataset.pv;if(a==="close")pv.remove();if(a==="save")cv.toBlob(b=>{if(b)saveFile(name,b)},"image/png")});
  document.body.appendChild(pv)}
 const H2C="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",XLS="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+
+const TJS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const CAP_CARDS=[["현대","현대카드"],["삼성","삼성카드"],["국민","국민카드"],["신한","신한카드"],["우리","우리카드"],["롯데","롯데카드"]];
+const CAP_KW=[[/마이삼성|samsung|삼성/g,"삼성"],[/우리won|won페이|우리/g,"우리"],[/solpay|supersol|shinhan|신한/g,"신한"],[/naver|네이버|hyundai|현대/g,"현대"],[/포인트리|kbpay|kb|국민/g,"국민"],[/롯데|lotte/g,"롯데"]];
+const capCard=t=>{let best="",bs=0;CAP_KW.forEach(([re,k])=>{const n=(t.match(re)||[]).length;if(n>bs){bs=n;best=k}});return best};
+const capWords=d=>{if(d.words&&d.words.length)return d.words;const o=[];(d.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(w=>o.push(w)))));return o};
+function capAmt(ws){const kw=ws.filter(w=>/결제|예정|명세서|납부/.test(w.t)),bn=ws.filter(w=>/혜택|받았|포인트|실적|할인/.test(w.t));let best=null;
+ ws.forEach(w=>{const m=String(w.t||"").replace(/\s/g,"").match(/(\d{1,3}(?:[,.]\d{3})+)/);if(!m)return;const v=+m[1].replace(/[,.]/g,"");if(v<1000||v>99999999)return;const h=w.y1-w.y0;
+  const near=kw.some(k=>k.y0>=w.y0-140&&k.y0<=w.y0+50),ben=bn.some(b=>Math.abs(b.y0-w.y0)<40),sc=h+(near?1000:0)-(ben?1000:0);
+  if(!best||sc>best.sc+2||(Math.abs(sc-best.sc)<=2&&w.y0<best.y))best={v,sc,y:w.y0}});return best?best.v:0}
+function capCanvas(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=Math.min(900,im.width),H=Math.round(im.height*W/im.width),c=document.createElement("canvas");c.width=W;c.height=H;c.getContext("2d").drawImage(im,0,0,W,H);URL.revokeObjectURL(u);res(c)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function capThumb(c){const t=document.createElement("canvas");t.width=96;t.height=Math.round(c.height*96/c.width);t.getContext("2d").drawImage(c,0,0,t.width,t.height);return t.toDataURL("image/jpeg",.6)}
+function capOv(t){const o=document.createElement("div");o.className="pv";o.innerHTML='<div class="box" style="padding:18px;text-align:center"><div style="font-weight:700;line-height:1.5;white-space:pre-line"></div></div>';document.body.appendChild(o);const m=o.querySelector("div div");m.textContent=t;return{msg:x=>{m.textContent=x},close:()=>o.remove()}}
+async function capRun(files){
+ files=[...files].slice(0,8);if(!files.length)return;
+ const ov=capOv("이미지 분석 준비 중…\n처음에는 한글 인식 데이터를 내려받느라 1분 정도 걸릴 수 있어요.");
+ let w;
+ try{await lazy(TJS,()=>window.Tesseract);if(!window.Tesseract)throw 0;
+  w=await Tesseract.createWorker("kor+eng",1,{logger:m=>{if(m&&/load|initial/.test(m.status||"")&&m.progress!=null)ov.msg("인식 데이터 준비 중… "+Math.round(m.progress*100)+"%")}});await w.setParameters({tessedit_pageseg_mode:"11"})}
+ catch(e){ov.close();toast("글자 인식 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요");return}
+ const rows=[];
+ for(let i=0;i<files.length;i++){ov.msg("분석 중… "+(i+1)+"/"+files.length);
+  try{const cv=await capCanvas(files[i]),all=[];
+   for(let y=0;y<cv.height;y+=550){const hh=Math.min(700,cv.height-y),sc=document.createElement("canvas");sc.width=cv.width;sc.height=hh;sc.getContext("2d").drawImage(cv,0,y,cv.width,hh,0,0,cv.width,hh);
+    const{data}=await w.recognize(sc);capWords(data).forEach(x=>{if(x.bbox&&String(x.text||"").trim())all.push({t:String(x.text),y0:y+x.bbox.y0,y1:y+x.bbox.y1})});if(y+hh>=cv.height)break}
+   const t=all.map(x=>x.t).join("").toLowerCase().replace(/\s/g,"");rows.push({th:capThumb(cv),card:capCard(t),amt:capAmt(all)})}catch(e){rows.push({th:"",card:"",amt:0})}}
+ try{await w.terminate()}catch(_){}
+ ov.close();capReview(rows)}
+function capReview(rows){
+ const now=new Date(),pm=ym(new Date(now.getFullYear(),now.getMonth()-1,1));
+ const ov=document.createElement("div");ov.className="pv";
+ const opt=sel=>'<option value="">건너뛰기</option>'+CAP_CARDS.map(([k,n])=>`<option value="${k}"${sel===k?" selected":""}>${n}</option>`).join("");
+ ov.innerHTML=`<div class="box" style="padding:12px"><h3>📷 캡처로 입력</h3><div class="mut" style="padding:8px 2px">인식 결과를 확인하고 틀리면 고친 뒤 저장하세요.</div><div style="margin:8px 0"><label>기록할 달 <input type="month" id="capm" value="${pm}" style="background:var(--in);border:1px solid var(--bd);border-radius:8px;padding:8px;color:var(--tx);font-size:15px"></label></div>${rows.map((r,i)=>`<div class="caprow">${r.th?`<img src="${r.th}" alt="">`:""}<div><select class="capc" data-i="${i}">${opt(r.card)}</select><input class="capa" data-i="${i}" inputmode="numeric" value="${r.amt?r.amt.toLocaleString("ko-KR"):""}" placeholder="금액"><span>원</span></div></div>`).join("")}<div class="pvb" style="margin-top:12px"><button id="capx" class="big" style="margin:0">취소</button><button id="caps" class="big" style="margin:0;background:var(--ac);color:#fff;border-color:var(--ac)">저장</button></div></div>`;
+ document.body.appendChild(ov);
+ ov.querySelector("#capx").onclick=()=>ov.remove();
+ ov.querySelectorAll(".capa").forEach(i=>i.addEventListener("input",()=>{const n=num(i.value);i.value=n?n.toLocaleString("ko-KR"):""}));
+ ov.querySelector("#caps").onclick=()=>{
+  const tk=ov.querySelector("#capm").value;if(!/^\d{4}-\d{2}$/.test(tk)){toast("기록할 달을 선택해 주세요");return}
+  const items=[...ov.querySelectorAll(".capc")].map(sl=>({k:sl.value,a:num(ov.querySelector('.capa[data-i="'+sl.dataset.i+'"]').value)})).filter(x=>x.k&&x.a>0);
+  if(!items.length){toast("저장할 카드와 금액이 없어요");return}
+  if(!S.months[tk]){if(S.base){const dm=(+tk.slice(0,4)-+S.base.k.slice(0,4))*12+(+tk.slice(5)-+S.base.k.slice(5));S.months[tk]={secs:copySecs(S.base.secs,dm)}}else S.months[tk]=tmpl()}
+  const mo=S.months[tk],ok=[],miss=[];
+  items.forEach(it=>{const key=cardKey(it.k+"카드");let hit=false;
+   for(const s of mo.secs){if(hit)break;if(!isPay(s))continue;for(const r of s.rows){if(cardKey(r.n)===key){r.a=it.a;r.on=true;hit=true;break}}}
+   (hit?ok:miss).push(it.k+"카드")});
+  cur=tk;year=tk.slice(0,4);view="m";ov.remove();render();schedule();
+  toast(+tk.slice(5)+"월에 "+ok.length+"개 카드 금액을 입력했어요"+(miss.length?" · 항목 없음: "+miss.join(", "):""))}}
 function lazy(src,ok){return new Promise(res=>{if(ok()){res();return}const s=document.createElement("script");s.src=src;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 async function shot(kind){
  await lazy(H2C,()=>window.html2canvas);
@@ -522,6 +570,7 @@ app.addEventListener("click",e=>{
  if(ex[act]){ex[act]();return}
  if(act==="startcopy"||act==="startnew"){startMonth(act==="startcopy");render();schedule();return}
  if(act==="resetmonth"){if(b.dataset.arm){S.months[cur]=S.base?{secs:clone(S.base.secs).map(x=>{x.id=uid();x.rows.forEach(r=>{r.id=uid()});return x})}:tmpl();render();schedule()}else{b.dataset.arm=1;b.textContent="한 번 더 누르면 초기화";setTimeout(()=>{b.dataset.arm="";b.textContent="↺ 초기화"},3500)}return}
+ if(act==="capin"){const f=document.createElement("input");f.type="file";f.accept="image/*";f.multiple=true;f.onchange=()=>capRun(f.files);f.click();return}
  if(act==="gtoggle"){S.gcol=S.gcol||{};const k=b.dataset.g;S.gcol[k]=S.gcol[k]?0:1;b.closest(".grp").classList.toggle("gcol",!!S.gcol[k]);schedule();return}
  if(!M())return;const{s,r}=find(b);
  
