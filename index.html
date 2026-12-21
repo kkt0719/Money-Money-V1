@@ -515,7 +515,27 @@ async function capRun(files){
     const{data}=await w.recognize(sc);capWords(data).forEach(x=>{if(x.bbox&&String(x.text||"").trim())all.push({t:String(x.text),y0:y+x.bbox.y0,y1:y+x.bbox.y1})});if(y+hh>=cv.height)break}
    const t=all.map(x=>x.t).join("").toLowerCase().replace(/\s/g,"");rows.push({th:capThumb(cv),card:capCard(t),amt:capAmt(all)})}catch(e){rows.push({th:"",card:"",amt:0})}}
  try{await w.terminate()}catch(_){}
- ov.close();capReview(rows)}
+ ov.close();capAuto(rows)}
+function capApply(items,tk){
+ const had=S.months[tk]?clone(S.months[tk]):null;
+ if(!S.months[tk]){if(S.base){const dm=(+tk.slice(0,4)-+S.base.k.slice(0,4))*12+(+tk.slice(5)-+S.base.k.slice(5));S.months[tk]={secs:copySecs(S.base.secs,dm)}}else S.months[tk]=tmpl()}
+ const mo=S.months[tk],ok=[],miss=[];
+ items.forEach(it=>{const key=cardKey(it.k+"카드");let hit=false;
+  for(const s of mo.secs){if(hit)break;if(!isPay(s))continue;for(const r of s.rows){if(cardKey(r.n)===key){r.a=it.a;r.on=true;hit=true;break}}}
+  (hit?ok:miss).push(it)});
+ return{ok,miss,had}}
+function capAuto(rows){
+ const now=new Date(),tk=ym(new Date(now.getFullYear(),now.getMonth()-1,1));
+ const items=rows.filter(x=>x.card&&x.amt>0).map(x=>({k:x.card,a:x.amt})),bad=rows.length-items.length;
+ if(!items.length){toast("카드와 금액을 읽지 못했어요. 직접 확인해 주세요");capReview(rows);return}
+ const{ok,miss,had}=capApply(items,tk);
+ cur=tk;year=tk.slice(0,4);view="m";render();schedule();
+ const ov=document.createElement("div");ov.className="pv";
+ const line=x=>`<div style="display:flex;justify-content:space-between;padding:6px 2px;border-top:1px solid var(--bd)"><span>${x.k}카드</span><b>${x.a.toLocaleString("ko-KR")}원</b></div>`;
+ ov.innerHTML=`<div class="box" style="padding:14px"><h3>📷 ${+tk.slice(5)}월에 입력했어요</h3><div class="mut" style="padding:6px 2px">${tk.slice(0,4)}년 ${+tk.slice(5)}월 카드 대금 결제에 자동 입력됐어요.</div>${ok.map(line).join("")}${miss.length?`<div class="mut" style="padding:8px 2px;color:#d32f2f">항목을 못 찾음: ${miss.map(x=>x.k+"카드").join(", ")}</div>`:""}${bad?`<div class="mut" style="padding:4px 2px;color:#d32f2f">읽지 못한 이미지 ${bad}장은 직접 입력해 주세요.</div>`:""}<div class="pvb" style="margin-top:12px"><button id="cu" class="big" style="margin:0">되돌리기</button><button id="co" class="big" style="margin:0;background:var(--ac);color:#fff;border-color:var(--ac)">확인</button></div></div>`;
+ document.body.appendChild(ov);
+ ov.querySelector("#co").onclick=()=>ov.remove();
+ ov.querySelector("#cu").onclick=()=>{if(had)S.months[tk]=had;else delete S.months[tk];ov.remove();render();schedule();toast("되돌렸어요")}}
 function capReview(rows){
  const now=new Date(),pm=ym(new Date(now.getFullYear(),now.getMonth()-1,1));
  const ov=document.createElement("div");ov.className="pv";
@@ -528,13 +548,9 @@ function capReview(rows){
   const tk=ov.querySelector("#capm").value;if(!/^\d{4}-\d{2}$/.test(tk)){toast("기록할 달을 선택해 주세요");return}
   const items=[...ov.querySelectorAll(".capc")].map(sl=>({k:sl.value,a:num(ov.querySelector('.capa[data-i="'+sl.dataset.i+'"]').value)})).filter(x=>x.k&&x.a>0);
   if(!items.length){toast("저장할 카드와 금액이 없어요");return}
-  if(!S.months[tk]){if(S.base){const dm=(+tk.slice(0,4)-+S.base.k.slice(0,4))*12+(+tk.slice(5)-+S.base.k.slice(5));S.months[tk]={secs:copySecs(S.base.secs,dm)}}else S.months[tk]=tmpl()}
-  const mo=S.months[tk],ok=[],miss=[];
-  items.forEach(it=>{const key=cardKey(it.k+"카드");let hit=false;
-   for(const s of mo.secs){if(hit)break;if(!isPay(s))continue;for(const r of s.rows){if(cardKey(r.n)===key){r.a=it.a;r.on=true;hit=true;break}}}
-   (hit?ok:miss).push(it.k+"카드")});
+  const{ok,miss}=capApply(items,tk);
   cur=tk;year=tk.slice(0,4);view="m";ov.remove();render();schedule();
-  toast(+tk.slice(5)+"월에 "+ok.length+"개 카드 금액을 입력했어요"+(miss.length?" · 항목 없음: "+miss.join(", "):""))}}
+  toast(+tk.slice(5)+"월에 "+ok.length+"개 카드 금액을 입력했어요"+(miss.length?" · 항목 없음: "+miss.map(x=>x.k+"카드").join(", "):""))}}
 function lazy(src,ok){return new Promise(res=>{if(ok()){res();return}const s=document.createElement("script");s.src=src;s.onload=()=>res();s.onerror=()=>res();document.head.appendChild(s)})}
 async function shot(kind){
  await lazy(H2C,()=>window.html2canvas);
