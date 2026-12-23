@@ -231,7 +231,7 @@ try{
   const l=document.getElementById("lg");if(l)l.remove();
   if(done)return;done=true;
   window.__fbOk({doc:p=>{const r=Fs.doc(fs,"users/"+u.uid+"/"+p);
-   return{set:o=>Fs.setDoc(r,o),onSnapshot:(cb,err)=>Fs.onSnapshot(r,s=>cb({exists:s.exists(),metadata:s.metadata,data:()=>s.data()}),err)}}});
+   return{set:o=>Fs.setDoc(r,o),get:()=>Fs.getDocFromServer(r).then(s=>({exists:s.exists(),metadata:s.metadata,data:()=>s.data()})),onSnapshot:(cb,err)=>Fs.onSnapshot(r,s=>cb({exists:s.exists(),metadata:s.metadata,data:()=>s.data()}),err)}}});
  });
 }catch(e){console.error(e);window.__fbNo(e)}
 </script>
@@ -404,6 +404,7 @@ function setStat(t){const e=document.getElementById("stat");if(e)e.textContent=t
 function schedule(){setStat("저장 중…");clearTimeout(saveT);saveT=setTimeout(save,500)}
 function endSync(){if(!syncing)return;syncing=false;app.classList.remove("syncing");setStat()}
 async function save(){
+ saveT=null;pending=null;
  if(syncing&&!docRef)return;
  const j=JSON.stringify(S);lastJson=j;
  try{if(docRef)await docRef.set(clone(S));else localStorage.setItem("cardbook",j);try{localStorage.setItem("cardbook_cache",j)}catch(_){}setStat()}catch(e){setStat("저장 실패");try{localStorage.setItem("cardbook",j)}catch(_){}}}
@@ -621,7 +622,7 @@ app.addEventListener("input",e=>{
 app.addEventListener("focusin",e=>{const t=e.target;if(t.matches&&t.matches('input[data-f="a"],input[data-f="cr"],input[data-f="goal"]')&&!t.readOnly)setTimeout(()=>{try{t.select();t.setSelectionRange(0,t.value.length)}catch(_){}},0)});
 app.addEventListener("focusout",e=>{
  const t=e.target;if(t.classList&&t.classList.contains("num"))t.value=fmt(num(t.value));
- if(pending&&!(document.activeElement&&document.activeElement.matches("input"))){const d=pending;pending=null;start(d)}});
+ if(pending&&!saveT&&!(document.activeElement&&document.activeElement.matches("input"))){const d=pending;pending=null;start(d)}});
 app.addEventListener("click",e=>{
  if(!S)return;
  const mi=e.target.closest("[data-mi],[data-ci]");if(mi&&view==="y"){showDet(mi.dataset.mi,mi.dataset.ci);return}
@@ -676,14 +677,21 @@ function useLocal(){
  if(!db){useLocal();return}
  const timer=setTimeout(()=>{if(S)endSync();else useLocal()},10000);
  docRef=db.doc("cardbook/main");mode="폰·PC 동기화";
- docRef.onSnapshot(snap=>{
-  const fromCache=snap.metadata&&snap.metadata.fromCache;
-  if(!snap.exists){if(fromCache)return;clearTimeout(timer);endSync();if(!S)start({months:{},snaps:[]});return}
+ const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,q)=>(o[q]=x[q],o),{}):x);
+ const applyRemote=snap=>{
+  const md=snap.metadata||{};
+  if(!snap.exists){if(md.fromCache)return;clearTimeout(timer);endSync();if(!S)start({months:{},snaps:[]});return}
+  if(S&&!syncing&&md.hasPendingWrites)return;
   clearTimeout(timer);endSync();
-  const d=snap.data(),j=JSON.stringify(d);
-  if(j===lastJson)return;
-  if(S&&document.activeElement&&document.activeElement.matches("input")){pending=clone(d);return}
-  start(d)},()=>{clearTimeout(timer);useLocal()});
+  const d=snap.data();
+  if(S&&canon(d)===canon(S))return;
+  if(S&&(saveT||(document.activeElement&&document.activeElement.matches("input")))){pending=clone(d);return}
+  const had=!!S;start(d);if(had)toast("다른 기기에서 수정한 내용을 반영했어요")};
+ docRef.onSnapshot(applyRemote,()=>{clearTimeout(timer);useLocal()});
+ const flush=()=>{if(saveT){clearTimeout(saveT);save()}};
+ const refresh=()=>{if(!saveT)docRef.get().then(applyRemote).catch(()=>{})};
+ document.addEventListener("visibilitychange",()=>{document.hidden?flush():refresh()});
+ addEventListener("pagehide",flush);addEventListener("focus",refresh);addEventListener("online",refresh);
 })();
 </script>
 </body>
