@@ -153,7 +153,7 @@ button,.setb{font-weight:700}
 .nav b{font-size:17px;min-width:96px;white-space:nowrap}
 .nav button[data-act=prev],.nav button[data-act=next],.nav button[data-act=yprev],.nav button[data-act=ynext],.nav button[data-act=today]{background:#fff;border:1px solid var(--bd);color:var(--tx);font-size:15px;padding:8px 14px}
 .nav button[data-act=today]{font-size:14px}
-.nav2{flex-wrap:nowrap;gap:6px;margin-top:-2px}
+.nav2{flex-wrap:nowrap;gap:6px;margin-top:6px;margin-bottom:0}
 .nav2 button{flex:1 1 0;min-width:0;font-size:13px;padding:10px 2px;border-radius:10px;white-space:nowrap}
 .nav .ed{background:#cddcff;border-color:#9db8f2;color:#1d2f6e}
 .big{background:#e8defc;border:1px solid #c3aef0;color:#3d2a73;font-weight:700}
@@ -190,6 +190,8 @@ button,.setb{font-weight:700}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" media="print" onload="this.media='all'">
 
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="카드 정리장">
@@ -321,10 +323,11 @@ function groupsHtml(){const order=[],map={};M().secs.forEach(s=>{const k=GK(s);i
  return order.map(k=>k?`<div class="grp${S.gcol&&S.gcol[k]?" gcol":""}"><div class="gh" data-act="gtoggle" data-g="${k}"><span class="chev2">▾</span>${k}${k==="고정비"?`<span class="gb"><button data-act="gall" data-g="고정비" data-v="1">전체 체크</button><button data-act="gall" data-g="고정비" data-v="0">전체 해제</button></span>`:""}</div>${map[k].map(secHtml).join("")}</div>`:map[k].map(secHtml).join("")).join("")}
 function monthHtml(){
  const[y,m]=cur.split("-");
- const nav=`<div class="nav"><button data-act="prev">◀</button><b>${y}년 ${+m}월</b><button data-act="next">▶</button><button data-act="today" class="sm">이번 달</button></div><div class="nav nav2"><button data-act="collapseall" class="sm cb1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5M7 4l5 5 5-5"/></svg>전체 접기</button><button data-act="expandall" class="sm cb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>전체 펴기</button><button data-act="capin" class="sm cb3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>이미지 입력</button></div>`;
+ const NAV2=`<div class="nav nav2"><button data-act="collapseall" class="sm cb1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5M7 4l5 5 5-5"/></svg>전체 접기</button><button data-act="expandall" class="sm cb2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>전체 펴기</button><button data-act="capin" class="sm cb3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>이미지 입력</button></div>`;
+ const nav=`<div class="nav"><button data-act="prev">◀</button><b>${y}년 ${+m}월</b><button data-act="next">▶</button><button data-act="today" class="sm">이번 달</button></div>`;
  if(!M()){const k=srcKey();
   return nav+`<div class="box empty">${+m}월 기록이 아직 없어요.<button class="p" data-act="startcopy" ${k?"":"disabled"}>${k?`양식 복사 (${k.replace("-","년 ")}월 기준 · 할부 ${mdiff(k)>0?"-":"+"}${Math.abs(mdiff(k))}개월)`:"양식 복사 (복사할 기록이 없어요)"}</button><button data-act="startnew">기본 양식으로 시작</button></div>`}
- return nav+`<div class="top"><div>${y}년 ${+m}월 총 합계 <span class="st-pill" id="stat"></span></div><b id="grand"></b><div class="ti" id="inst-tot"></div></div><!--E-->`+groupsHtml()+`<button class="big" data-act="addsec">+ 섹션 추가</button><div class="btnrow"><button class="ebtn rst" data-act="resetmonth">초기화</button></div>`}
+ return nav+`<div class="top"><div>${y}년 ${+m}월 총 합계 <span class="st-pill" id="stat"></span></div><b id="grand"></b><div class="ti" id="inst-tot"></div></div>`+NAV2+`<!--E-->`+groupsHtml()+`<button class="big" data-act="addsec">+ 섹션 추가</button><div class="btnrow"><button class="ebtn rst" data-act="resetmonth">초기화</button></div>`}
 function yearData(){
  const cards={},all=Array(12).fill(0);
  for(let i=0;i<12;i++){const mo=S.months[year+"-"+pad(i+1)];if(!mo)continue;
