@@ -280,13 +280,13 @@ function tmpl(){return{secs:[
  sec("K뱅크",0,true,[R("현대카드",0,"익월 12일"),R("삼성카드",0,"익월 13일"),R("국민카드",0,"익월 14일")],0,true),
  sec("신한은행",1,true,[R("신한카드",0,"익월 14일")],0,true),
  sec("우리은행",3,true,[R("우리카드",0,"익월 14일")],0,true),
- sec("은행 이체",2,true,[R("곗돈(안암,기술팀)",60000,"월급날"),R("엄마 생활비",1200000,"월급날")]),
- sec("신한카드",1,false,[R("갤럭시 S26",64200,"6회차 / 총 385,200")],0,false,true),
+ sec("은행 이체",2,true,[R("엄마 생활비",1200000,"하나은행"),R("여행비",100000,"케이뱅크"),R("모임비",30000,"여두 카뱅"),R("민지 용돈",10000,"신한은행")]),
+ sec("신한카드",1,false,[Object.assign(R("갤럭시 S26",64200,"6회차 / 총 385,200"),{cr:5})],0,false,true),
  sec("우리카드",3,false,[R("")],0,false,true),
  sec("현대카드",5,false,[R("")],0,false,true),
  fx(sec("국민카드",0,false,[R("민준 태권도",160000,"매월 5일"),R("KB 운전자",21825,"~33.05 완납"),R("민지 보험",64723),R("MG 진단비",55088)],300000),12000),
  fx(sec("우리카드",3,false,[R("김(전,인,티),민,쭌(전)",121570,"매월 13일"),R("아파트 관리비",300000),R("쿠팡 와우",7890,"매월 21일"),R("T우주(올,스,이)",4900,"매월 1일"),R("T우주(티빙,웨이브)",4000,"매월 1일")],500000),15000),
- fx(sec("삼성카드",6,false,[R("민준 피아노",120000,"매월 9일"),R("한화 실비",64780,"매월 11일"),R("흥국생명",33960,"~43.04 완납"),R("SK 매직 정수기",23900,"~28.04 완납"),R("T우주(유튜브)",10000,"매월 1일"),R("테이크핏 맥스(구독)",32900,"3주에 1번"),R("도시가스",11000,"2달 1회 · 카드사 앱",false),R("상하수도세",44000,"2달 1회 · STAX",false)],300000),18000),
+ fx(sec("삼성카드",6,false,[R("민준 피아노",120000,"매월 9일"),R("한화 실비",64780,"매월 11일"),R("흥국생명",33960,"~43.04 완납"),R("SK 매직 정수기",23900,"~28.04 완납"),R("T우주(유튜브)",10000,"매월 1일"),R("Gemini",7300),R("도시가스",11000,"2달 1회 · 카드사 앱",false),R("상하수도세",44000,"2달 1회 · STAX",false)],300000),18000),
  fx(sec("현대카드",5,false,[R("")]),0)
 ]}}
 const hex6=c=>/^#[0-9a-f]{3}$/i.test(c)?"#"+c.slice(1).split("").map(x=>x+x).join(""):c;
@@ -675,7 +675,10 @@ function start(d){
  if(!S.tt){S.tt=1;mig=true;const tf=s=>{s.tot=/^(카드\s*(대금\s*)?결제|고정\s*지출)/.test(s.t)};Object.values(S.months).forEach(mo=>mo.secs.forEach(tf));if(S.base)S.base.secs.forEach(tf)}
  if(!S.base&&S.months[BASE]){S.base={k:BASE,secs:clone(S.months[BASE].secs)};mig=true}
  if(!Object.keys(S.months).length){S.months[cur]=tmpl();mig=true}
+ if(!S.fb){S.fb=1;mig=true;const nowK=ym(new Date()),fb=ss=>{const x=(ss||[]).find(q=>q.t==="은행 이체"||/^고정\s*지출\s*\(?\s*이체/.test(q.t));if(x)x.rows=[R("엄마 생활비",1200000,"하나은행"),R("여행비",100000,"케이뱅크"),R("모임비",30000,"여두 카뱅"),R("민지 용돈",10000,"신한은행")]};Object.keys(S.months).forEach(k=>{if(k>=nowK)fb(S.months[k].secs)});if(S.base)fb(S.base.secs)}
  Object.values(S.months).forEach(mo=>{if(normBanks(mo.secs))mig=true});if(S.base&&normBanks(S.base.secs))mig=true;
+ if(!S.fg){S.fg=1;mig=true;const nowK=ym(new Date()),fg=ss=>(ss||[]).forEach(q=>{if(q.fx)q.rows.forEach(r=>{if(/^테이크핏/.test(r.n)){r.n="Gemini";r.a=7300;r.m=""}})});Object.keys(S.months).forEach(k=>{if(k>=nowK)fg(S.months[k].secs)});if(S.base)fg(S.base.secs)}
+ if(!S.fc){S.fc=1;mig=true;const nowK=ym(new Date()),fc=ss=>(ss||[]).forEach(q=>{if(q.inst&&/신한/.test(q.t))q.rows.forEach(r=>{if(r.n==="갤럭시 S26")r.cr=5})});Object.keys(S.months).forEach(k=>{if(k>=nowK)fc(S.months[k].secs)});if(S.base)fc(S.base.secs)}
  render();if(mig)schedule()}
 function useLocal(){
  if(S&&!syncing)return;
