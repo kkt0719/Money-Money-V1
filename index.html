@@ -425,7 +425,7 @@ async function save(){
  saveT=null;pending=null;
  if(syncing&&!docRef)return;
  const j=JSON.stringify(S);lastJson=j;
- try{if(docRef)await docRef.set(clone(S));else localStorage.setItem("cardbook",j);try{localStorage.setItem("cardbook_cache",j)}catch(_){}setStat()}catch(e){setStat("저장 실패");try{localStorage.setItem("cardbook",j)}catch(_){}}}
+ try{if(docRef)await docRef.set(clone(S));else localStorage.setItem("cardbook",j);try{localStorage.setItem("cardbook_cache",j)}catch(_){}setStat()}catch(e){window.__syncErr=(e&&(e.code||e.message))||"unknown";setStat("저장 실패");try{localStorage.setItem("cardbook",j)}catch(_){}}}
 function find(el){const se=el.closest("[data-s]");const s=se&&M()&&M().secs.find(x=>x.id===se.dataset.s);const re=el.closest("[data-r]");const r=re&&s&&s.rows.find(x=>x.id===re.dataset.r);return{s,r,re}}
 function copySecs(src,dm){return clone(src).map(s=>{s.id=uid();s.rows.forEach(r=>{r.id=uid();if(s.g)r.a=0;if(s.inst&&num(r.cr)){r.cr=num(r.cr)-dm;if(r.cr<=0)r.dead=1}});if(s.inst){s.rows=s.rows.filter(r=>!r.dead);if(!s.rows.length)s.rows.push(R(""))}return s})}
 const BASE="2026-12";
@@ -439,9 +439,10 @@ function startMonth(copy){
  if(copy){const k=srcKey();S.months[cur]={secs:copySecs(S.months[k].secs,mdiff(k))}}
  else S.months[cur]=baseMonth()}
 
+function errTxt(){const e=window.__syncErr;if(!e)return"";const h=/permission/.test(e)?"Firestore 규칙이 접근을 막고 있어요 (규칙 게시 필요)":/unavailable|failed-precondition|not-found|unimplemented/.test(e)?"Firestore 데이터베이스가 없거나 연결이 안 돼요":"서버 연결 오류";return`<br><span style="color:#d9534f;font-weight:700">서버 오류: ${esc(e)} — ${h}</span>`}
 function setHtml(){const ks=Object.keys(S.months).sort();const xr=xlsxBox(ks);
  const ac=window.__acct,nk=ks.length;
- const acBox=`<div class="box"><h3>계정 / 동기화 상태</h3><div class="mut">${ac?`로그인 계정: <b>${esc(ac.email)}</b>`:"로그인 안 됨 — 이 기기에만 저장되는 상태예요"}<br>저장 방식: ${esc(mode)}<br>기록된 달: ${nk}개${nk?` (${ks[0]} ~ ${ks[nk-1]})`:""}</div><div class="sp">${ac?`<button class="setb c4" data-act="logout">로그아웃 (다른 계정으로 로그인)</button>`:`<button class="setb c4" data-act="reloadapp">다시 불러오기 / 로그인 화면 열기</button>`}</div></div>
+ const acBox=`<div class="box"><h3>계정 / 동기화 상태</h3><div class="mut">${ac?`로그인 계정: <b>${esc(ac.email)}</b>`:"로그인 안 됨 — 이 기기에만 저장되는 상태예요"}<br>저장 방식: ${esc(mode)}<br>기록된 달: ${nk}개${nk?` (${ks[0]} ~ ${ks[nk-1]})`:""}${errTxt()}</div><div class="sp">${ac&&window.__syncErr?`<button class="setb c3" data-act="reloadapp">다시 연결 시도</button>`:""}${ac?`<button class="setb c4" data-act="logout">로그아웃 (다른 계정으로 로그인)</button>`:`<button class="setb c4" data-act="reloadapp">다시 불러오기 / 로그인 화면 열기</button>`}</div></div>
  `;
  return acBox+`<div class="box"><h3>데이터 내보내기 / 불러오기</h3><div class="mut">입력된 기록값을 내보내기하거나 불러오기 할 수 있습니다.</div>
  <div class="sp"><button class="setb c1" data-act="exp">파일 내보내기 (.json)</button><label class="setb c2" style="cursor:pointer">파일 불러오기 (.json)<input type="file" id="impfile" accept=".json,application/json,text/plain" hidden></label></div></div>
@@ -714,7 +715,7 @@ function useLocal(){
   if(S&&canon(d)===canon(S))return;
   if(S&&(saveT||(document.activeElement&&document.activeElement.matches("input")))){pending=clone(d);return}
   const had=!!S;start(d);if(had)toast("다른 기기에서 수정한 내용을 반영했어요")};
- docRef.onSnapshot(applyRemote,()=>{clearTimeout(timer);useLocal()});
+ docRef.onSnapshot(applyRemote,e=>{window.__syncErr=(e&&(e.code||e.message))||"unknown";clearTimeout(timer);useLocal()});
  const flush=()=>{if(saveT){clearTimeout(saveT);save()}};
  const refresh=()=>{if(!saveT)docRef.get().then(applyRemote).catch(()=>{})};
  document.addEventListener("visibilitychange",()=>{document.hidden?flush():refresh()});
