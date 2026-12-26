@@ -236,6 +236,7 @@ try{
   if(!u){showLogin();return}
   const l=document.getElementById("lg");if(l)l.remove();
   if(done)return;done=true;
+  window.__acct={email:u.email||"",out:()=>Au.signOut(auth).then(()=>{try{localStorage.removeItem("cardbook_cache")}catch(_){}location.reload()})};
   window.__fbOk({doc:p=>{const r=Fs.doc(fs,"users/"+u.uid+"/"+p);
    return{set:o=>Fs.setDoc(r,o),get:()=>Fs.getDocFromServer(r).then(s=>({exists:s.exists(),metadata:s.metadata,data:()=>s.data()})),onSnapshot:(cb,err)=>Fs.onSnapshot(r,s=>cb({exists:s.exists(),metadata:s.metadata,data:()=>s.data()}),err)}}});
  });
@@ -439,7 +440,10 @@ function startMonth(copy){
  else S.months[cur]=baseMonth()}
 
 function setHtml(){const ks=Object.keys(S.months).sort();const xr=xlsxBox(ks);
- return `<div class="box"><h3>데이터 내보내기 / 불러오기</h3><div class="mut">입력된 기록값을 내보내기하거나 불러오기 할 수 있습니다.</div>
+ const ac=window.__acct,nk=ks.length;
+ const acBox=`<div class="box"><h3>계정 / 동기화 상태</h3><div class="mut">${ac?`로그인 계정: <b>${esc(ac.email)}</b>`:"로그인 안 됨 — 이 기기에만 저장되는 상태예요"}<br>저장 방식: ${esc(mode)}<br>기록된 달: ${nk}개${nk?` (${ks[0]} ~ ${ks[nk-1]})`:""}</div><div class="sp">${ac?`<button class="setb c4" data-act="logout">로그아웃 (다른 계정으로 로그인)</button>`:`<button class="setb c4" data-act="reloadapp">다시 불러오기 / 로그인 화면 열기</button>`}</div></div>
+ `;
+ return acBox+`<div class="box"><h3>데이터 내보내기 / 불러오기</h3><div class="mut">입력된 기록값을 내보내기하거나 불러오기 할 수 있습니다.</div>
  <div class="sp"><button class="setb c1" data-act="exp">파일 내보내기 (.json)</button><label class="setb c2" style="cursor:pointer">파일 불러오기 (.json)<input type="file" id="impfile" accept=".json,application/json,text/plain" hidden></label></div></div>
  <div class="box"><h3>기본 양식 설정</h3><div class="mut">초기화와 기본 양식에 사용되는 양식을 선택하세요.</div><div class="sp"><div class="rng">${ymSel("bfy","bfm",S.base?S.base.k:cur)}</div><button class="setb c5" data-act="setbase">기본 양식으로 저장</button></div></div>
  ${xr}
@@ -655,6 +659,8 @@ app.addEventListener("click",e=>{
  if(act==="btoggle"){S.bcol=S.bcol||{};const k=b.dataset.k;S.bcol[k]=S.bcol[k]?0:1;b.closest(".box").classList.toggle("bc",!!S.bcol[k]);schedule();return}
  if(act==="ball"){S.bcol=S.bcol||{};const v=b.dataset.v==="1"?1:0;app.querySelectorAll(".box>h3[data-k]").forEach(h=>{S.bcol[h.dataset.k]=v;h.closest(".box").classList.toggle("bc",!!v)});schedule();return}
  if(act==="gall"){const k=b.dataset.g,v=b.dataset.v==="1";if(M()){M().secs.forEach(x=>{if(GK(x)===k)x.rows.forEach(r=>{r.on=v})});render();schedule()}return}
+ if(act==="logout"){if(confirm("로그아웃할까요? 이 기기의 임시 저장본은 지워지고, 서버 데이터는 그대로 남아요.")&&window.__acct)window.__acct.out();return}
+ if(act==="reloadapp"){location.reload();return}
  if(act==="gtoggle"){S.gcol=S.gcol||{};const k=b.dataset.g;S.gcol[k]=S.gcol[k]?0:1;b.closest(".grp").classList.toggle("gcol",!!S.gcol[k]);schedule();return}
  if(!M())return;const{s,r}=find(b);
  
